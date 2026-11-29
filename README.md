@@ -24,6 +24,12 @@ The library is split into two independent components that can be used together:
 - ESP32 / ESP8266 platform abstraction (FreeRTOS spinlock vs. noInterrupts)
 - Configurable pulse buffer size via `GEIGER_PULSE_BUFFER_SIZE` preprocessor define
 
+### GeigerDose
+
+- Accumulated dose in day, month, year and lifetime buckets, with the time it was measured over
+- Fed from pulse counts, dead-time compensated per interval
+- Persistence left to the application: a plain state struct, and a save policy that says when
+
 ### GeigerTubes
 
 - Sensitivity database for 6 common GM tubes (J305, M4011/J321, HH614, SBM-20, SI-3BG, LND7317)
@@ -81,7 +87,8 @@ lib_deps =
 
 ### Manual
 
-Copy `src/GeigerMeasurement.h` and `src/GeigerTubes.h` into your sketch folder.
+Copy `src/GeigerMeasurement.h` and `src/GeigerTubes.h` into your sketch folder,
+and `src/GeigerDose.h` if you want the accumulated dose.
 For long-term data processing, also copy `RollingStats.h`, `CumulativeStats.h` and `ExponentialAverage.h` from the [RunningStatistics](https://github.com/soosp/RunningStatistics) library.
 
 ---
@@ -800,6 +807,52 @@ J305.)
 > A far better starting point than 1.0, and no substitute for calibrating your
 > own tube-and-board pair.
 
+### GeigerDose.h
+
+A separate header; `GeigerMeasurement.h` does not include it.
+
+```cpp
+#include <GeigerDose.h>
+GeigerDose dose;
+
+// Once a second, with the pulses since the last call and how long that was:
+dose.add(geiger, pulses, elapsedMs);     // dead-time compensated if enabled
+dose.rollover(trustedTime);              // 0 while the clock cannot be trusted
+
+double   dayUSv()  const;                // also monthUSv(), yearUSv(), totalUSv()
+uint32_t measuredSeconds() const;        // time the total was measured over
+double   averageUSvH() const;            // total / measured time, NAN at first
+
+void reset(time_t now);                  // zero everything, e.g. for a tube change
+```
+
+**Counts, not readings.** Feed it the pulses of disjoint intervals — differences of
+`totalPulses()` — never readings: every reading covers a sliding window, and summing
+them counts each pulse many times over. The interval length does not enter the dose
+(one count is `1 / (sensitivity × 60)` µSv however long it took); it sets the rate the
+dead-time correction is evaluated at and adds to the measuring time, with the
+millisecond remainder carried.
+
+**Persistence is the application's.** Nothing here writes flash:
+
+```cpp
+GeigerDose::State s = dose.state();      // plain struct: store it anywhere
+dose.restore(s);                         // at boot; false for an impossible state
+if (dose.saveDue(millis())) {            // GEIGER_DOSE_WRITE_USV (1 µSv) or
+    store(dose.state());                 //   GEIGER_DOSE_WRITE_MS (1 h) since the last
+    dose.markSaved(millis());            //   — after the write succeeded
+}
+```
+
+Store the state before a planned restart or an OTA as well, whatever `saveDue()` says.
+How a power cut during the write is survived depends on the storage — two records
+in turn with a sequence number and a checksum is the usual answer on flash. See
+`GeigerDosePersist.ino` for a periodic Preferences save.
+
+**The clock.** `rollover()` adopts the first trustworthy time it is given and rolls
+the buckets over from then on. A device starting at 1970 would otherwise roll every
+bucket at once; pass 0 until NTP or an RTC has the time.
+
 ---
 
 ## Example Sketches
@@ -810,8 +863,9 @@ J305.)
 |`GeigerMeasurement.ino`|Basic example displays CPM, µSv/h, EMA values, confidence, and window|
 |`GeigerMonitor.ino`|Full-featured monitor with RunningStatistics|
 |`GeigerBackground.ino`|Background monitoring with adaptive→fixed mode transition|
-|`GeigerCompare.ino`|Parallel tube sensitivity comparison — CSV output, lifetime average, accumulated dose|
+|`GeigerCompare.ino`|Parallel tube sensitivity comparison — CSV output, lifetime average, dose since boot (`CumulativeStats`; for a dose that survives a reboot, `GeigerDose`)|
 |`GeigerPulseIndicator.ino`|Demonstrates per-pulse LED flash and passive buzzer click indicators|
+|`GeigerDosePersist.ino`|Accumulated dose with `GeigerDose`, saved to Preferences and restored at boot|
 
 ---
 

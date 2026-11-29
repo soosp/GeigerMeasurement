@@ -18,5 +18,5 @@
   "license": "MIT",
   "frameworks": "arduino",
   "platforms": ["espressif8266", "espressif32"],
-  "headers": ["GeigerMeasurement.h", "GeigerTubes.h"]
+  "headers": ["GeigerMeasurement.h", "GeigerTubes.h", "GeigerDose.h"]
 }

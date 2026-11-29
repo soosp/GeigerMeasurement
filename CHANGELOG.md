@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `GeigerDose.h`: accumulated dose in day, month, year and lifetime buckets, and
+  the time it was measured over, so the mean rate can be compared with a
+  reference instrument. Fed from the pulse counts of disjoint intervals —
+  `add(geiger, pulses, elapsedMs)` — with the dead-time correction applied per
+  interval, as RadPro 3.2 does for its cumulative dose. Persistence is left to
+  the application: `state()` / `restore()` with a plain struct, and
+  `saveDue()` / `markSaved()` for a write policy of 1 µSv or an hour
+  (`GEIGER_DOSE_WRITE_USV`, `GEIGER_DOSE_WRITE_MS`). A separate header;
+  `GeigerMeasurement.h` does not include it.
+- `GeigerMeasurement::deadTimeFactor(cps)`: the dead-time correction at a given
+  rate, for counts the application integrates itself.
+- Example `GeigerDosePersist`: the dose saved to Preferences and restored at boot.
+
 ### Changed
 
 - The empirical field factors are now the enclosed ones, from a 203-hour run

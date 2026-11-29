@@ -41,10 +41,11 @@
  * multiple instances on different pins.
  *
  * CUMULATIVE DOSE:
- *   This library does not implement cumulative dose calculation (µSv total).
- *   The compensatedPulseCount field provides the building block for this, but
- *   the accumulation logic is left to the application. Cumulative dose support
- *   is planned for a future version.
+ *   GeigerDose.h, a separate header: day, month, year and lifetime buckets and
+ *   the time they were measured over, fed from the pulse counts of disjoint
+ *   intervals with the dead-time correction applied per interval. Storing it is
+ *   left to the application — the state is a plain struct, and the
+ *   GeigerDosePersist example saves it to Preferences.
  *
  * -----------------------------------------------------------------------------
  * ACKNOWLEDGEMENTS
@@ -873,6 +874,22 @@ public:
 
     /// Return the current dead time [µs]. 0 = disabled.
     float getDeadTime()           const { return _deadTime_s * 1e6f; }
+
+    /**
+     * @brief The dead-time correction at a given true-pulse rate: 1 with
+     *        compensation off, otherwise 1 / (1 − rate × τ), capped at
+     *        getDeadTimeMaxFactor().
+     *
+     * For applying the same correction to counts the application integrates
+     * itself — GeigerDose::add() uses it on each interval's count.
+     *
+     * @param cps Observed rate, counts per second.
+     */
+    float deadTimeFactor(float cps) const {
+        float f;
+        _applyDeadTime(cps, 0.0f, f);
+        return f;
+    }
     /// Return the dead-time compensation cap (default: 10.0).
     float getDeadTimeMaxFactor()  const { return _deadTimeMaxFactor; }
     /// Return the saturation warning threshold as a fraction of the cap (default: 0.8).
