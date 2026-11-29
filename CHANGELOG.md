@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-29
+
 ### Added
 
 - `GeigerDose.h`: accumulated dose in day, month, year and lifetime buckets, and
@@ -155,7 +157,8 @@ All notable changes to this project will be documented in this file.
 
 - First public release
 
-[unreleased]: https://github.com/soosp/GeigerMeasurement/compare/1.1.2...HEAD
+[unreleased]: https://github.com/soosp/GeigerMeasurement/compare/1.2.0...HEAD
+[1.2.0]: https://github.com/soosp/GeigerMeasurement/compare/1.1.2...1.2.0
 [1.1.2]: https://github.com/soosp/GeigerMeasurement/compare/1.1.1...1.1.2
 [1.1.1]: https://github.com/soosp/GeigerMeasurement/compare/1.1.0...1.1.1
 [1.1.0]: https://github.com/soosp/GeigerMeasurement/compare/1.0.3...1.1.0
